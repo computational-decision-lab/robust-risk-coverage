@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+title: "Robust Risk-Coverage Frontiers for Selective Decisions under Declared Distribution Shift"
+message: "Please cite the repository and the accompanying manuscript."
+type: software
+authors:
+  - name: "Computational Decision Lab"
+date-released: 2026-11-15
+license: MIT
+repository-code: "https://github.com/computational-decision-lab/robust-risk-coverage"

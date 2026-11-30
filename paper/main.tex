@@ -1,0 +1,931 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage{style/tmlr}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,tabularx,graphicx}
+\usepackage{hyperref}
+\hypersetup{hidelinks,
+  pdftitle={Robust Risk--Coverage Frontiers for Selective Decisions under Declared Distribution Shift},
+  pdfauthor={},
+  pdfkeywords={selective classification, abstention, risk control, distribution shift}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ind}{\mathbf{1}}
+\newcommand{\Rsel}{R_{\mathrm{sel}}}
+\newcommand{\Rmarg}{R_{\mathrm{marg}}}
+\newcommand{\Cov}{C}
+\newcommand{\Ccert}{C^*_{\mathrm{cert}}}
+\newtheorem{theorem}{Theorem}
+
+\title{Robust Risk--Coverage Frontiers for Selective Decisions under Declared Distribution Shift\thanks{Large language models were used to assist with manuscript preparation. The authors take full responsibility for the manuscript's content.}}
+\author{Anonymous authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Abstention alone does not make a prediction system reliable under distribution
+shift. We study how much nominal coverage a fixed score can retain while
+controlling conditional error over a declared total-variation (TV) ball.
+First, we derive the exact worst-case conditional error for a deterministic
+acceptance event, stating the support and positive-coverage conditions.
+Second, we characterize the maximum nominal coverage allowed by the TV
+certificate: an optimal rule orders score strata by conditional error, and
+a confidence threshold is optimal when that error is nonincreasing in the
+score. This certificate frontier is distinct from exact robust optimization
+with a fixed randomized acceptance kernel. Third, a simultaneous finite-class
+certificate supports data-dependent rule selection and a coverage comparison
+to a margin-qualified oracle. The analysis connects standard TV optimization,
+rearrangement, and concentration tools through conditional selective risk.
+Finite-support linear programs check the identities and a nonmonotone
+counterexample. In two synthetic populations, independent nominal and 1\%
+contamination confirmation bounds are below $0.038$ at a risk target of
+$0.05$; a stress law outside the envelope has risk near $0.127$.
+Nominal and robust calibration select the same threshold in this cohort.
+Adult and Covertype yield no positive shifted certificate, exposing a
+finite-sample feasibility limit. The guarantees require iid calibration,
+an independently fixed score and rule class, and a valid declared TV radius.
+\end{abstract}
+
+\section{Introduction}
+
+A predictor's reliability depends on when it answers and on the distribution it
+encounters after deployment. Selective prediction manages the first decision by
+allowing abstention. Its value depends jointly on conditional error and
+coverage: a small accepted-error mass can conceal poor conditional accuracy,
+while low conditional error may come at the cost of accepting very few inputs.
+Distribution shift can invalidate that operating point.
+
+We characterize how much nominal coverage a fixed prediction score can retain
+while controlling conditional error uniformly over a declared total-variation
+uncertainty set. The uncertainty set represents a population modeling
+assumption; it is not inferred from calibration success. For an acceptance event
+$A$ and error event $E$, let $c=P(A)$ and $b=P(A\cap E)$. Under an unrestricted
+event-level TV ball of radius $\rho$, the exact worst-case selective risk is
+$\min\{1,(b+\rho)/c\}$ when the accepted-error cell is attainable. This formula
+couples numerator and denominator through a single adversarial distribution. For
+a target risk $\alpha<1$, this identity yields the slack constraint $\alpha c-b\geq\rho$, converting a risk-control question into a coverage optimization
+problem.
+
+The paper develops three connected results.
+\begin{enumerate}
+\item \textbf{Exact event-level TV risk.} Theorem~\ref{thm:event-tv} characterizes the worst-case conditional error of a deterministic acceptance event and identifies a least-favorable mass transfer. We state when this characterization is exact and distinguish it from fixed-kernel randomized acceptance.
+\item \textbf{Robust coverage certificate frontier.} Theorem~\ref{thm:coverage} characterizes the maximum nominal coverage satisfying the TV slack constraint. An optimal rule accepts strata with the lowest conditional error, possibly with randomization at the boundary. Nonincreasing conditional error makes a confidence threshold optimal; a nonmonotone example demonstrates that thresholds can be strictly suboptimal. The randomized frontier constitutes a certificate frontier for a fixed acceptance kernel, with exactness holding under the stated enlarged ambiguity model.
+\item \textbf{Finite-class learned certification.} Theorem~\ref{thm:finite-class} connects the population calculation to finite-sample calibration. A rule chosen from an independently fixed finite class retains a simultaneous TV-risk guarantee. Its nominal coverage lies within a concentration term of any class member with sufficient certification margin.
+\end{enumerate}
+
+These results specialize TV optimization, continuous-knapsack selection, and
+finite-class concentration to conditional selective risk. Their contribution is
+the connection between an exact risk functional, its coverage objective, and a
+finite-sample decision rule, with their randomization and sampling assumptions
+made explicit. For practitioners choosing an abstention policy, the frontier
+quantifies how a declared shift allowance constrains achievable coverage, while
+the finite-sample gate determines whether calibration evidence supports a
+candidate rule. This is a specialized analysis, not a new general
+distributionally robust or conformal framework.
+
+The experiments examine both the theoretical identities and their practical
+limits. Finite-support linear programs verify the exact TV calculation and the
+coverage frontier. Independent confirmation in two synthetic populations
+supports the declared 1\% contamination certificates. Nominal and robust
+calibration select the same threshold, so this cohort does not establish an
+empirical coverage advantage over nominal calibration. Exploratory fitted-score
+and public-data studies examine portability and finite-sample feasibility; the
+Adult and Covertype studies yield no positive shifted certificate. These
+negative outcomes are retained alongside the positive synthetic results.
+
+Our scope is a score and acceptance-rule class fixed before iid calibration. A
+score may be trained on independent data, with guarantees remaining conditional
+on that training. The TV radius is declared or externally justified, and every
+certified deployment distribution must assign positive mass to the accepted set.
+The results do not establish validity under arbitrary shifts, do not learn an
+unrestricted conditional-error curve, and do not certify a score fitted on the
+same calibration outcomes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/Robust_Risk_Coverage_Figure1_4K.png}
+\caption{Overview of robust risk--coverage certification under declared distribution shift. Given a fixed predictive score and an acceptance rule, we first characterize the worst-case conditional selective risk over an event-level total-variation uncertainty set. For deterministic acceptance events, the characterization is exact when the ambiguity set permits the least-favorable probability-mass transfer into the accepted-error event. We then derive the maximum-coverage certificate frontier and identify conditions under which confidence-threshold selection is optimal. Finally, a finite-class, split-sample procedure selects the highest-coverage rule satisfying simultaneous finite-sample risk guarantees with probability at least $1-\delta$. The empirical evaluation covers synthetic populations, an independently fitted logistic score, and two public tabular datasets, illustrating both successful certification and feasibility limitations. The frontier plot is schematic. All guarantees are conditional on the stated iid sampling, independently fixed score and rule class, and declared TV-radius assumptions.}
+\label{fig:overview}
+\end{figure}
+
+\section{Related Work}
+
+\paragraph{Selective risk and optimal acceptance.}
+Reject-option classification and risk--coverage tradeoffs have been studied for
+decades
+\citep{chow1970,herbei2006reject,el_yaniv2010noise_free,geifman2017selective,geifman2019selective}.
+Optimal reject-option and likelihood-ratio rules establish the foundational role
+of conditional risk in acceptance decisions
+\citep{franc2023optimal,heng2026abstain}. Calibrated selective classification
+examines coverage and held-out tuning under simulated shifts
+\citep{fisch2022calibrated}; compound-decision frameworks distinguish different
+risks induced by selection \citep{gao2024constructive}. Our optimizer uses this
+established selection geometry under the slack constraint induced by an
+event-level TV bound on conditional risk. The resulting frontier quantifies the
+nominal coverage compatible with that certificate.
+
+\paragraph{Selective classification under shift.}
+Liang et al.~\citep{liang2024selective} study selective risk and coverage under
+covariate and label shifts, including score construction and empirical
+risk--coverage evaluation. Building on the same concern with shifted selective
+risk, our analysis fixes the score and declares a TV ball on the scored outcome
+space. It characterizes the corresponding worst-case conditional risk, coverage
+certificate frontier, and finite-class calibration gate. Weighted
+covariate-shift methods \citep{shimodaira2000improved,tibshirani2019covariate}
+use a structured shift model, whereas our TV ball can change both score and
+error probabilities jointly. Neither assumption ensures that an observed
+real-world shift lies within the chosen uncertainty set.
+
+\paragraph{Finite-sample and adaptive risk certificates.}
+Risk-controlling prediction sets, Conformal Risk Control (CRC), and Learn Then
+Test (LTT) provide general finite-sample calibration machinery
+\citep{bates2021risk,angelopoulos2024crc,angelopoulos2021ltt}. The basic CRC
+target is an expected bounded monotone loss; its shift results analyze
+degradation under specified departures. This differs from a high-probability,
+simultaneous bound on $Q(E\mid A)$ over a TV ball. The LTT framework is a direct
+precedent for selecting rules after observing calibration data.
+Theorem~\ref{thm:finite-class} uses a finite-class Hoeffding construction, with
+its TV slack supplied by Theorem~\ref{thm:event-tv}.
+
+SCoRE \citep{bai2026score} controls selective deployment risk for general
+bounded losses, develops risk-adjusted e-values, and studies optimal
+risk/utility scores. Its accepted-set average and exchangeability or weighted
+covariate-shift guarantees must be distinguished from the population ratio and
+unweighted TV uncertainty set used here. Yu and Liu \citep{yu2026scorc} provide
+an especially close comparison: their finite-grid certificate controls selected
+ratio risk, acceptance, and utility after adaptive selection, and offers an
+oracle comparison. Our finite-class theorem is therefore a TV-specific
+specialization, not the first adaptive joint risk--coverage certificate or
+oracle-gap guarantee. Table~\ref{tab:related} summarizes the differences in
+targets and assumptions.
+
+\begin{table}[t]
+\centering
+\caption{Scope comparison of representative results. Entries describe the stated setting, not a ranking of methods. Coverage means acceptance probability in the selective rows and prediction-set coverage in Robust Validation.}
+\label{tab:related}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}*{4}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Work & Risk target & Shift/sampling assumption & Coverage objective & Finite-sample statement \\
+\midrule
+Selective classification / reject option & Error among accepted inputs & Depends on model and method & Risk--coverage optimum or curve & Method-specific \\
+Liang et al. & Shifted selective risk & Covariate and label shifts & Empirical risk--coverage curves & Threshold certification is outside its main scope \\
+CRC / LTT & Bounded loss / tested risk functions & Exchangeability or stated shift extension & Calibration of admissible parameters & Expected-risk / testing-based guarantees \\
+SCoRE & Selective deployment risk & Exchangeability; weighted shift extension & Risk/utility score optimality & General bounded-loss risk control \\
+Yu--Liu & Selected ratio risk and utility & Exchangeable calibration setting & Certified-set oracle comparison & Adaptive finite-grid joint certificate \\
+Robust Validation & Marginal prediction-set coverage & Declared $f$-divergence ball & Robust prediction sets & Shift-robust coverage guarantee \\
+This work & Population conditional binary error & iid calibration; event-level TV ball & Maximum nominal coverage of TV certificate & Simultaneous finite-class risk bound and margin-qualified coverage comparison \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Robust validation and ambiguity sets.}
+Robust optimization under uncertain probabilities
+\citep{bental1999robust,bental2013uncertain}, Robust Validation
+\citep{cauchois2020robust}, and fine-grained robust conformal inference
+\citep{ai2025fine_grained} provide precedents for guarantees under declared
+distributional uncertainty. Robust Validation addresses marginal prediction-set
+coverage under an $f$-divergence ball; TV itself admits an $f$-divergence
+representation. Generalized total-variation ambiguity sets have also been
+studied in distributionally robust optimization \citep{fontem2026gtv}. Within
+this literature, we analyze the conditional ratio and the coverage constraint it
+induces. The three-cell least-favorable construction makes the specialization
+explicit. Independent confirmation addresses selection-induced evaluation
+optimism \citep{cawley2010}; it neither identifies a valid TV radius nor removes
+the need for the assumed shift model.
+
+\section{Problem Setup}
+
+Let $X$ be an input, $Y\in\{0,1\}$ its label, and $M(X)\in\mathbb{R}$ a signed
+prediction score fixed independently of calibration. Write $S=|M(X)|$ and
+$E=\Ind\{\widehat Y(X)\ne Y\}$. The base prediction is
+\[
+  \widehat{Y}(X)=\Ind\{M(X)\geq 0\}.
+\]
+For a threshold $\theta\geq 0$, the acceptance and abstention indicators are
+\[
+  A_\theta(X)=\Ind\{|M(X)|\geq\theta\},
+  \qquad
+  1-A_\theta(X).
+\]
+For an operating condition $z$, let $P_z$ denote the corresponding score--label
+distribution. We define marginal accepted-error risk, selective risk, and
+coverage by
+\begin{align}
+  \Rmarg(\theta,z)
+    &= \Prob_{P_z}\bigl(A_\theta(X)=1,\;\widehat{Y}(X)\neq Y\bigr),\\
+  \Rsel(\theta,z)
+    &= \Prob_{P_z}\bigl(\widehat{Y}(X)\neq Y\mid A_\theta(X)=1\bigr),\\
+  \Cov(\theta,z)
+    &= \Prob_{P_z}\bigl(A_\theta(X)=1\bigr).
+\end{align}
+The conditional risk is undefined when coverage is zero; the protocol records
+that case explicitly rather than treating it as evidence of zero risk. The
+general theory permits deterministic score-dependent events beyond simple
+thresholds. Its nominal law $P$ is a distribution on scored outcomes, and
+$\operatorname{TV}(P,Q)=\sup_G|P(G)-Q(G)|$ uses the event convention (one half
+of the $\ell_1$ distance on finite support). The radius $\rho\in[0,1]$ is fixed
+before calibration as a model assumption, not an empirical distance guarantee.
+Unless stated otherwise, the frontier objective is nominal coverage $P(A)$; the
+corresponding uniform deployment coverage lower bound is $(P(A)-\rho)_+$.
+
+For $N$ iid calibration points, let $\hat q(\theta)$ and $\hat c(\theta)$ denote
+the empirical accepted-error mass and coverage. With $J=|\Theta|$ thresholds and
+family failure probability $\delta$, define the simultaneous one-sided Hoeffding
+radius and bounds
+\[
+  \varepsilon = \sqrt{\frac{\log(4J/\delta)}{2N}},\qquad
+  q_U(\theta)=\min\{1,\hat q(\theta)+\varepsilon\},\qquad
+  c_L(\theta)=\max\{0,\hat c(\theta)-\varepsilon\}.
+\]
+The nominal certificate is $q_U(\theta)\leq\alpha c_L(\theta)$ with $c_L(\theta)>0$. The robust certificate is
+\[
+  q_U(\theta)+\rho\leq\alpha c_L(\theta),\qquad
+  c_L(\theta)>\rho,
+\]
+for the preregistered $\rho=0.01$. The lowest threshold satisfying the
+applicable certificate is selected; no threshold is selected when none passes.
+The point-level iid assumption is explicit: reproducibility roots are batches,
+not the statistical unit for this calibration bound.
+
+\section{Finite-Grid Certificate}
+
+The following lemma records the exact result used by the frozen protocol. It is
+a standard specialization of simultaneous Hoeffding bounds and a total-variation
+event bound; it is not presented as a new theorem.
+
+\paragraph{Lemma (finite-grid nominal and TV certificates).}
+Let $0\leq\alpha<1$, $0\leq\rho\leq1$, and $0<\delta<1$. Let $J$ thresholds be evaluated
+on $N$ iid scored examples, and let
+$q_j=P(A_j\cap E)$ and $c_j=P(A_j)$ with empirical estimates $\hat q_j$ and
+$\hat c_j$. Set
+\[
+  \varepsilon=\sqrt{\log(4J/\delta)/(2N)},\quad
+  q_{U,j}=\min(1,\hat q_j+\varepsilon),\quad
+  c_{L,j}=\max(0,\hat c_j-\varepsilon).
+\]
+With probability at least $1-\delta$, all $q_j\leq q_{U,j}$ and
+$c_j\geq c_{L,j}$ simultaneously. Consequently, any data-selected threshold
+with $c_{L,j}>0$ and $q_{U,j}\leq\alpha c_{L,j}$ satisfies
+$q_j/c_j\leq\alpha$. If a deployment law $Q$ obeys
+$\operatorname{TV}(Q,P)\leq\rho$, then the stronger condition
+$c_{L,j}>\rho$ and $q_{U,j}+\rho\leq\alpha c_{L,j}$ implies
+$Q(A_j\cap E)/Q(A_j)\leq\alpha$.
+
+\paragraph{Proof.}
+For each $j$, Hoeffding's inequality gives one-sided deviations for $\hat q_j$
+and $\hat c_j$. A union bound over the $2J$ events, with the displayed
+radius (which allocates at most $\delta/(4J)$ to each one-sided event), gives
+the simultaneous event. On that event, the nominal inequality follows from
+$q_j\leq q_{U,j}\leq\alpha c_{L,j}\leq\alpha c_j$. For the TV statement,
+the function $f=\Ind_{A_j\cap E}-\alpha\Ind_{A_j}$ takes values in
+$[-\alpha,1-\alpha]$ and has oscillation at most one. The TV expectation
+inequality gives $\E_Q f\leq q_j-\alpha c_j+\rho\leq0$.
+This sufficiency argument needs no support-attainment assumption; that
+assumption enters the sharp converse in Theorem~\ref{thm:event-tv}.
+Also $Q(A_j)\geq c_j-\rho\geq c_{L,j}-\rho>0$, so the conditional
+risk is defined and at most $\alpha$. The finite-grid event already covers
+data-dependent threshold selection. $\square$
+
+The proof uses Hoeffding's inequality~\citep{hoeffding1963} and requires iid point-level calibration and a known or validly bounded
+TV radius. A separately trained classifier is covered conditional on its
+independent training data. The lemma does not justify reusing those
+calibration labels for fitting, conditional risk at zero coverage, or
+arbitrary-shift validity. The direct stress condition
+is outside the registered TV envelope.
+
+\section{Robust Coverage Frontier}
+\label{sec:frontier}
+
+The finite-grid certificate determines whether a prespecified threshold is safe.
+It does not answer how much coverage a fixed score can retain under the same TV
+ambiguity set, or when a magnitude threshold is itself optimal. Let $S\geq0$ be
+a fixed confidence score, $E$ the binary error event, and $a(S)\in[0,1]$ a
+measurable acceptance rule. Define
+\[
+ c(a)=\mathbb E_P[a(S)],\qquad b(a)=\mathbb E_P[Ea(S)],\qquad
+ w(S)=\alpha-\mathbb P(E=1\mid S).
+\]
+The randomization in $a$ is independent of $E$ conditional on $S$; the TV ambiguity set acts on $(S,E)$.
+
+\begin{theorem}[Exact event-level TV risk]
+\label{thm:event-tv}
+Let $0\leq\rho\leq1$ and $A$ be a deterministic acceptance event with
+$c=P(A)>0$ and $b=P(A\cap E)$. Suppose the ambiguity set ranges over all
+probability laws on the same measurable outcome space and permits adding
+mass supported on $A\cap E$ (including when its nominal mass is zero). Then
+\[
+ \sup_{Q:\operatorname{TV}(Q,P)\leq\rho,\;Q(A)>0}
+ \frac{Q(A\cap E)}{Q(A)}
+ =\min\left\{1,\frac{b+\rho}{c}\right\}.
+\]
+Thus, for $0\leq\alpha<1$, risk control for every law in the ball with
+positive acceptance is equivalent to $b+\rho\leq\alpha c$.
+This condition also implies $c>\rho$ when $c>0$, ensuring positive
+acceptance for every law in the ball.
+\end{theorem}
+
+\begin{proof}
+Partition the nominal law into $B=A\cap E$, $C=A\cap E^c$, and $D=A^c$.
+If $\rho<c-b$, put $r=(b+\rho)/c<1$. The function
+$1_B-r1_A$ has oscillation one, so the TV expectation inequality gives
+$Q(B)-rQ(A)\leq b-rc+\rho=0$. Moving $\rho$ mass from $C$ to $B$ attains
+the ratio. If $\rho\geq c-b$, moving all mass from $C$ to $B$ attains risk
+one. The displayed formula follows. A randomized rule with a fixed
+independent randomizer retains the sufficient inequality, but exact equality
+requires an ambiguity set that can also perturb the randomizer.
+\end{proof}
+
+Theorem~\ref{thm:event-tv} is a population oracle statement. Its right-hand side
+depends on the unknown nominal masses $b$ and $c$ and on the ability of the
+ambiguity set to place mass in the accepted-error cell. The finite-sample
+protocol does not estimate an arbitrary acceptance rule or claim that the
+frontier is learned from the calibration sample. Instead, the theorem supplies
+the exact target for the finite-grid certificate and for the finite-support
+linear-program checks below; those checks validate the optimization identity,
+not a distribution-free estimate of $\Ccert(\rho,\alpha)$.
+
+For completeness, the same ambiguity set has an exact support-function
+representation for a fractional acceptance rule. For bounded measurable $f$, let
+\[
+ L_P(f,\rho)=\inf_{0\leq\nu\leq P,\;\nu(\Omega)=\rho}\int f\,d\nu,
+ \qquad f_{\max}=\sup_{\omega\in\Omega}f(\omega).
+\]
+Removing the lowest-$f$ mass from $P$ and adding it at the largest attainable value gives
+\[
+ \sup_{Q:\operatorname{TV}(Q,P)\leq\rho}\mathbb E_Q[f]
+ =\mathbb E_P[f]+\rho f_{\max}-L_P(f,\rho).
+\]
+For $f_r(s,e)=a(s)(\Ind\{e=1\}-r)$, the exact robust selective risk of a
+fractional rule is the smallest $r$ for which this support function is
+nonpositive, provided accepted mass is positive for every admissible
+distribution (for example, $c(a)>\rho$ is sufficient). On finite support, $L_P$
+is obtained by sorting $f_r$ and taking a fractional boundary. This reduces to
+Theorem~1 for deterministic events and was verified against 263 finite-support
+linear programs (maximum support error $4.4\times10^{-16}$; maximum risk-root
+error $1.1\times10^{-15}$). It is a standard TV distributionally-robust support
+identity, included to make the randomized selector semantics explicit rather
+than as a claim of a new DRO theorem.
+
+The event-level inequality yields the following \emph{certificate frontier}:
+\[
+ \Ccert(\rho,\alpha)=\sup_{0\leq a\leq1}
+ \{\mathbb E[a(S)]:\mathbb E[w(S)a(S)]\geq\rho\}.
+\]
+The supremum is over measurable rules; an empty feasible set means no
+certificate exists. At $\rho=0$ the zero rule is feasible algebraically but has
+undefined selective risk. Deterministic events have an exact robust-risk
+constraint by Theorem~\ref{thm:event-tv}. Fractional rules form a relaxation
+when score atoms cannot be split by a deterministic rule. For a fixed
+independent acceptance randomizer and TV acting only on $(S,E)$, the displayed
+constraint is sufficient and can be conservative.
+
+\begin{theorem}[Maximum-coverage TV-certificate selector]
+\label{thm:coverage}
+Assume $0\leq\alpha<1$, $\rho\in[0,1]$, and a fixed nominal law of $(S,E)$.
+Let $W=w(S)$ and let $W^\downarrow$ be its decreasing quantile function. Full
+coverage is feasible iff $\rho\leq\mathbb E[W]$. For $\rho>0$, positive
+coverage is feasible iff $\rho\leq\mathbb E[W_+]$. At $\rho=0$, positive
+coverage is feasible iff $P(W\geq0)>0$. Whenever feasible, a
+maximum-coverage rule accepts an upper level set of $W$, with at most one
+randomized boundary, and its coverage is the largest $c$ such that
+\[
+ \int_0^c W^\downarrow(u)\,du\geq\rho.
+\]
+If $s\mapsto\mathbb P(E=1\mid S=s)$ is nonincreasing, this rule is a
+confidence threshold. Without that monotonicity, a raw-score threshold can be
+strictly suboptimal.
+\end{theorem}
+
+For randomized rules under a TV ball that acts only on $(S,E)$, this theorem
+optimizes the sufficient certificate; it is an exact robust-risk optimizer only
+when the shift model also allows perturbations of the randomizer.
+
+\begin{proof}
+For each fixed mass $c\in[0,1]$, the rearrangement inequality gives
+$\E[Wa]\leq H(c):=\int_0^c W^\downarrow(u)\,du$ whenever $\E[a]=c$.
+Equality is achieved by $a=1$ above a level of $W$, $a=0$ below it, and
+a constant fraction on its boundary. Thus a mass $c$ is attainable by a
+feasible rule exactly when $H(c)\geq\rho$. Since $W$ is bounded, $H$ is
+continuous, so the largest feasible $c$ is attained. Also
+$H(1)=\E[W]$ and $\max_c H(c)=\E[W_+]$, proving the first two
+feasibility assertions. When $\rho=0$ and $P(W\geq0)=0$, every rule of
+positive mass has strictly negative slack; otherwise accepting a positive
+subset of $\{W\geq0\}$ suffices. If conditional error is nonincreasing in
+$s$, ordering by $s$ attains the same bound, with boundary randomization
+when necessary.
+\end{proof}
+
+For example, let $S$ be constant, $P(E=1)=0$, and accept independently with
+probability $\lambda\in(0,1)$. If TV perturbs only $(S,E)$ and both error
+outcomes are attainable, the exact worst-case risk is $\rho$, independent of
+$\lambda$. The certificate requires $\rho\leq\alpha\lambda$. Allowing TV to
+perturb the joint randomizer instead gives risk $\min\{1,\rho/\lambda\}$. The
+two uncertainty models need not have the same frontier. We use $\Ccert$ to keep
+this distinction explicit.
+
+The frontier gives an oracle target for a fixed score using standard TV duality
+and continuous-knapsack optimization. Finite-support validation below tests its
+sharpness and the effect of nonmonotone conditional error. Learning the
+maximizing rule requires knowing or validly estimating the conditional error
+curve $s\mapsto\mathbb{P}(E=1\mid S=s)$. In the primary study, the score and
+threshold grid are fixed in advance; neither the displayed frontier nor its
+monotonicity condition is certified from finite data.
+
+\begin{table}[t]
+\centering
+\caption{Theory-validation results. The three-cell TV linear-fractional program is solved with a Charnes--Cooper transformation. Coverage gaps compare the oracle frontier with an upper-score threshold with one randomized boundary.}
+\label{tab:frontier-validation}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Check & Number & Maximum absolute error & Result \\
+\midrule
+TV frontier vs. LP & 24 & $1.1\times10^{-16}$ & pass \\
+Monotone profile, threshold vs. oracle & 5 radii & 0.000 & pass \\
+Nonmonotone profile, threshold gap & 5 radii & 0.996 & boundary exposed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The nonmonotone profile is a constructed counterexample, not a claim about the
+primary synthetic populations. It shows why threshold optimality cannot be
+inferred from score magnitude alone. Complete cases, failed v1--v4 validation
+attempts, the amendment, and hashes are retained in the anonymous supplement's
+historical-attempt register.
+
+A separate deterministic sweep over $\rho\in\{0,0.0025,\ldots,0.10\}$ on six
+score strata gives the same structural picture. For a monotone conditional-error
+profile, the randomized upper-suffix rule has maximum gap $1.1\times10^{-16}$
+from the unrestricted frontier. For the nonmonotone and high-confidence-bump
+profiles, the corresponding gaps are $0.6448$ and $0.5463$, respectively; the
+suffix class also becomes infeasible at smaller radius than the unrestricted
+selector. These are exact finite-support theory diagnostics, not finite-sample
+generalization results or claims about the primary synthetic populations.
+
+\section{Finite-Sample Learned Frontier}
+\label{sec:learned-frontier}
+
+The population frontier in Section~\ref{sec:frontier} depends on the unknown
+nominal accepted-error mass and coverage. We therefore record a finite-class
+extension as a separate, independently audited result. Let $\mathcal A$ be a
+finite class of deterministic acceptance rules fixed independently of a
+calibration sample of size $n$. For $a\in\mathcal A$, write
+\[
+ b(a)=\E_P[a(S)E],\qquad c(a)=\E_P[a(S)],
+\]
+and let $\widehat b(a),\widehat c(a)$ denote their empirical versions. With $M=|\mathcal A|$ and $\delta\in(0,1)$, define
+\[
+ \varepsilon_n=\sqrt{\frac{\log(4M/\delta)}{2n}}.
+\]
+The learned rule maximizes $\widehat c(a)$ among rules satisfying
+\[
+ \widehat b(a)+\varepsilon_n+\rho
+ \leq \alpha\bigl(\widehat c(a)-\varepsilon_n\bigr),
+ \qquad \widehat c(a)-\varepsilon_n>\rho.
+\]
+
+\begin{theorem}[Finite-class learned TV certificate]
+\label{thm:finite-class}
+Assume the score and $\mathcal A$ are fixed independently of iid calibration
+data, $0\leq\alpha<1$, $0<\delta<1$, and $\rho\in[0,1]$ is fixed before
+calibration. With probability at least $1-\delta$, every
+data-selected rule satisfying the displayed gate has positive coverage under
+every $Q$ with $\operatorname{TV}(Q,P)\leq\rho$ and selective risk at most
+$\alpha$ under every such $Q$. If $a_\star\in\mathcal A$ has
+\[
+ \alpha c(a_\star)-b(a_\star)-\rho
+ \geq 2(1+\alpha)\varepsilon_n,
+\]
+then the empirical-coverage maximizer $\widehat a$ also satisfies
+\[
+ c(\widehat a)\geq c(a_\star)-2\varepsilon_n.
+\]
+\end{theorem}
+
+\begin{proof}
+Hoeffding's inequality and a union bound over $4M$ deviations give,
+simultaneously for every $a\in\mathcal A$, the bounds
+$b\leq\widehat b+\varepsilon_n$, $\widehat b\leq b+\varepsilon_n$,
+$c\geq\widehat c-\varepsilon_n$, and
+$\widehat c\geq c-\varepsilon_n$. For any passing rule,
+\[
+ b+\rho\leq\widehat b+\varepsilon_n+\rho
+ \leq\alpha(\widehat c-\varepsilon_n)\leq\alpha c.
+\]
+The TV upper bound from the finite-grid lemma gives the risk guarantee without
+requiring support attainment, and the
+gate implies $c>\rho$, so every admissible deployment law has positive
+accepted mass. The margin condition makes $a_\star$ pass on the same event:
+$\widehat b(a_\star)+\varepsilon_n+\rho
+\leq\alpha(\widehat c(a_\star)-\varepsilon_n)$.
+For $\alpha>0$, the margin assumption also gives
+$\alpha(c(a_\star)-2\varepsilon_n)\geq b(a_\star)+\rho+2\varepsilon_n$,
+so $\widehat c(a_\star)-\varepsilon_n\geq c(a_\star)-2\varepsilon_n>\rho$.
+For $\alpha=0$ the positive margin hypothesis cannot hold, and the oracle
+implication is vacuous. Empirical coverage
+maximization followed by the two coverage deviations gives
+$c(\widehat a)\geq c(a_\star)-2\varepsilon_n$.
+\end{proof}
+
+This result is a finite-class, margin-dependent certificate. It does not learn
+an arbitrary conditional-error function, justify a fitted score reused on the
+same calibration data, or provide a guarantee for an estimated $\rho$. The proof
+uses standard concentration plus the exact TV calculation. The comparison is to
+members of the declared finite class with the displayed margin, not to the
+unrestricted population frontier or to a boundary-feasible rule with zero slack.
+The relationship to existing adaptive certificates is described in
+Table~\ref{tab:related}.
+
+We ran a separate finite-support theorem check with six fixed threshold rules,
+$n=8192$, $\alpha=0.20$, $\rho=0.01$, $\delta=0.05$, and 5,000 independent
+repetitions. Every repetition selected a rule, the exact population robust-risk
+failure rate was zero, and the observed coverage gap to the margin-qualified
+oracle was zero (the bound was $2\varepsilon_n=0.03882$). This run is a
+numerical proof check, not a new claim-bearing cohort; its protocol, source
+hash, and receipt are in the anonymous supplement.
+
+\section{Shift Model and Protocol}
+
+The fixed score is the signed margin $M(X)=X$. The prediction is
+$\Ind\{X\geq0\}$ and examples with $|X|<\theta$ are abstained. The threshold
+grid is
+\[
+  \Theta=\{0,0.25,0.5,0.75,1,1.5,2\},
+  \qquad \alpha=0.05.
+\]
+The protocol contains two synthetic distributions with parameters frozen in the
+runner. GaussianMargin-v1 draws $Z\sim\mathcal{N}(0,1)$, score $X=Z+\eta_x$, and
+label $Y=\Ind\{Z+\eta_y\geq0\}$, with independent
+$\eta_x\sim\mathcal{N}(0,\sigma_x^2)$ and $\eta_y\sim\mathcal{N}(0,\sigma_y^2)$.
+ImbalancedMargin-v1 draws $Y\sim\operatorname{Bernoulli}(\pi)$ and $X\mid Y\sim\mathcal{N}(2Y-1,\sigma_x^2)$. The conditions are:
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Population & Condition & $\pi$ & $\sigma_x$ & $\sigma_y$ \\
+\midrule
+GaussianMargin & nominal & -- & 0.35 & 0.10 \\
+GaussianMargin & stress & -- & 0.75 & 0.20 \\
+ImbalancedMargin & nominal & 0.50 & 0.75 & -- \\
+ImbalancedMargin & stress & 0.68 & 1.15 & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+The bounded-shift population is the pointwise contamination mixture
+$(1-\rho)P_{\mathrm{nominal}}+\rho P_{\mathrm{stress}}$ with $\rho=0.01$; each
+point independently draws its component. Its population TV distance from nominal
+is at most $\rho$. This construction and the direct stress distribution are
+distinct confirmation conditions.
+
+Calibration uses 512 reproducibility roots per distribution, each containing 256
+iid points. Only nominal calibration records may select a threshold.
+Confirmation uses 512 fresh roots per distribution--condition cell. Root
+identifiers, stage-specific random streams, configuration hashes, source hashes,
+and failed attempts are retained. An engineering failure from an earlier attempt
+remains excluded from scientific analysis; the claim-bearing run is the
+separately audited v5 bundle.
+
+The primary analysis reports point-level estimates of $\Rmarg$, $\Rsel$, and
+$\Cov$, together with simultaneous one-sided bounds for accepted-error mass and
+coverage and the number of confirmation roots containing zero accepted points.
+Endpoint values and root-level confirmation records are provided in the
+anonymous supplement. Nominal and bounded-shift conditions are used for the
+registered certification questions. The direct stress condition is reported
+separately as an envelope-exceeding diagnostic; it is not a guarantee for all
+shifts.
+
+\section{Empirical Results}
+
+The claim-bearing run used 512 calibration roots and 512 confirmation roots per
+population--condition cell, with 256 iid points per root. The calibration family
+radius was $0.004913$. The v5 output bundle passed 113 arithmetic and provenance
+checks. A fresh same-seed regeneration reproduced all 15 common output hashes.
+Earlier runs are retained as failure or engineering evidence and are excluded
+from the estimates below.
+
+\begin{table}[t]
+\centering
+\caption{Calibration certificates from v5. $q_U$ is the accepted-error upper bound, $c_L$ the coverage lower bound, TV slack is $\alpha c_L-q_U-\rho$, and the ratio bound is $(q_U+\rho)/(c_L-\rho)$, with $\rho=0.01$.}
+\label{tab:calibration}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Population & $\theta$ & $q_U$ & $c_L$ & $q_U/c_L$ & TV slack & Ratio bound \\
+\midrule
+GaussianMargin & 0.50 & 0.01588 & 0.63038 & 0.02519 & 0.00564 & 0.04171 \\
+ImbalancedMargin & 0.50 & 0.02784 & 0.76536 & 0.03637 & 0.00043 & 0.05009 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both calibration arms selected the same threshold, so the robust rule does not
+claim an empirical coverage improvement in this cohort. Its role is to make the
+shift assumption explicit and certify the event-level functional under the
+registered TV radius. The last column illustrates why the exact event-level
+condition matters: for ImbalancedMargin, the standard ratio bound misses the
+$0.05$ target by about $9.5\times 10^{-5}$, although the sharp event-level
+certificate passes with slack $0.000428$. The ratio screen first passes at
+$\theta=0.75$, whose uniform deployment coverage lower bound $c_L-\rho$ is
+$0.62489$ rather than $0.75536$ at $\theta=0.5$. This is a calibration-side
+comparison only; confirmation outcomes for alternative thresholds were not
+collected, so it is not an empirical comparison of deployed risks.
+
+\begin{table}[t]
+\centering
+\caption{Independent confirmation. The upper bound is the simultaneous point-level upper confidence bound for selective risk. The stress condition is outside the registered TV envelope.}
+\label{tab:confirmation}
+\small
+\begin{tabular}{lllrrr}
+\toprule
+Population & Condition & Error mass & Coverage & Selective risk & Upper bound \\
+\midrule
+GaussianMargin & nominal & 0.01076 & 0.63949 & 0.01682 & 0.02503 \\
+GaussianMargin & bounded-shift & 0.01178 & 0.63564 & 0.01853 & 0.02680 \\
+GaussianMargin & stress & 0.08751 & 0.68643 & 0.12748 & 0.13595 \\
+ImbalancedMargin & nominal & 0.02268 & 0.76992 & 0.02946 & 0.03635 \\
+ImbalancedMargin & bounded-shift & 0.02351 & 0.77361 & 0.03040 & 0.03726 \\
+ImbalancedMargin & stress & 0.09648 & 0.76456 & 0.12619 & 0.13378 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each confirmation cell contains $N=131{,}072$ iid points. Error mass is the
+fraction of all points that are both accepted and misclassified; selective risk
+divides this quantity by coverage. Reporting both quantities makes the
+denominator and the effect of abstention visible rather than relying on a
+conditional error rate alone.
+
+The nominal and bounded-shift confirmation bounds remain below $\alpha=0.05$ for
+both populations. No confirmation cell had zero accepted points (0 of 12
+method--population--condition cells). The direct stress condition exceeds the
+target by about 0.076--0.078 in selective risk, while retaining substantial
+coverage. This contrast is consistent with the registered boundary: the
+certificate applies to the 1\% contamination envelope, not to an unbounded
+shift. The two rules produce identical rows because their selected thresholds
+coincide; this is a result, not evidence that the robust rule dominates the
+nominal rule.
+
+The reported confirmation upper bound uses
+$\varepsilon_{\mathrm{conf}}=0.005118$ and the simultaneous family of 24
+accepted-error and coverage endpoints. No root was excluded and no failed
+attempt was redrawn under an existing identity. The v1 denominator failure,
+v2--v4 revisions, and all unrelated historical data remain outside the
+claim-bearing analysis.
+
+\section{Exploratory Fitted-Score Extension}
+
+We additionally tested whether the workflow remains operational when the score
+is fitted rather than supplied as the raw margin. For each synthetic population,
+a one-dimensional logistic regression was trained on 100,000 fresh nominal
+examples, calibrated on a separate 100,000 nominal examples, and evaluated on
+100,000 fresh points in each of the nominal, 1\% contamination, and stress
+conditions. The model was frozen before calibration. The threshold grid was
+expanded to nine values by adding $3$ and $4$; the nominal and robust rules and
+$\alpha=0.05$ target were unchanged. This was a separately seeded exploratory
+extension, not part of the fixed-score confirmatory family. Its score records
+and reproduction audit are included in the anonymous supplement.
+
+The fitted-score extension selected $\theta=1.5$ under nominal calibration and
+$\theta=2.0$ under the TV-robust rule in both populations. Both rules retained
+confirmation upper bounds below $0.05$ in nominal and bounded-shift conditions.
+In the out-of-envelope stress conditions, selective risk was $0.117$--$0.157$.
+The robust threshold had lower observed risk and coverage than the nominal
+threshold in this run; because the extension is exploratory and uses known
+synthetic mechanisms, this is not evidence of a general advantage for the robust
+rule.
+
+\begin{table}[t]
+\centering
+\caption{Exploratory fitted-score results. Each entry reports coverage, selective risk, and its simultaneous upper bound on fresh confirmation data.}
+\label{tab:learned-score}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Population & Rule ($\theta$) & Condition & Coverage & Risk & Upper bound \\
+\midrule
+GaussianMargin & Nominal (1.5) & Nominal & 0.759 & 0.038 & 0.046 \\
+ & & 1\% contamination & 0.762 & 0.040 & 0.047 \\
+ & & Stress & 0.794 & 0.157 & 0.165 \\
+ & Robust (2.0) & Nominal & 0.683 & 0.024 & 0.032 \\
+ & & 1\% contamination & 0.687 & 0.026 & 0.034 \\
+ & & Stress & 0.730 & 0.139 & 0.147 \\
+ImbalancedMargin & Nominal (1.5) & Nominal & 0.805 & 0.035 & 0.043 \\
+ & & 1\% contamination & 0.805 & 0.036 & 0.043 \\
+ & & Stress & 0.799 & 0.135 & 0.143 \\
+ & Robust (2.0) & Nominal & 0.732 & 0.024 & 0.032 \\
+ & & 1\% contamination & 0.734 & 0.025 & 0.033 \\
+ & & Stress & 0.733 & 0.117 & 0.126 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exploratory Public-Data Validation}
+
+To check whether the workflow can be executed with a fitted score and public
+tabular data, we ran a preregistered UCI Adult extension \citep{dua2017uci}. The
+official training file was split into disjoint model-training (80\%) and
+calibration (20\%) rows. A fixed, untuned logistic-regression pipeline used
+numeric standardization and categorical one-hot encoding; sex, race, and fnlwgt
+were excluded from its features. The official test file was split into a nominal
+half and a separate female stress subgroup. The same threshold grid,
+$\alpha=0.05$, $\rho=0.01$, and simultaneous finite-grid rule were frozen before
+fitting. Intervals are conditional on an iid/exchangeable benchmark-row sampling
+model, not a claim that the files represent a census population. The female
+subgroup is not assumed to lie in the TV envelope.
+
+Neither the nominal nor robust rule selected a threshold. At $\theta=4$, the
+smallest observed calibration risk in the grid was $0.00345$, but the
+simultaneous calibration ratio bound was $0.09574$; no grid point passed even
+the nominal $0.05$ criterion. The resulting no-certificate action has zero
+accepted coverage, so its conditional selective risk is undefined in all three
+confirmation pools. To show the score's descriptive risk--coverage behavior
+without changing the frozen decision, Table~\ref{tab:adult} reports the
+predeclared $\theta=4$ endpoint. Those endpoint values are diagnostic only, not
+certified risks. The mixture is resampled from the observed nominal and female
+pools and does not count as independent confirmation. Thus this extension checks
+execution with a learned score but also shows that finite calibration evidence
+can force the method to abstain from making a claim.
+
+\begin{table}[t]
+\centering
+\caption{Exploratory UCI Adult extension. No threshold passed either frozen certificate. Endpoint rows are descriptive only and are not certification results.}
+\label{tab:adult}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Condition & $n$ & $\theta=4$ coverage & $\theta=4$ selective risk \\
+\midrule
+Nominal held-out half & 8,140 & 0.26978 & 0.00319 \\
+Female stress subgroup & 2,760 & 0.38007 & 0.00095 \\
+Empirical-pool mixture diagnostic & 8,140 & 0.27236 & 0.00226 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exploratory Public-Benchmark Extension}
+
+We preregistered a second public-data extension on UCI Covertype, a dataset of
+spatially indexed forest-cell observations \citep{blackard1999covertype}. This
+experiment was designed as a workflow and boundary check, rather than as
+evidence of geographic or population-level generalization. The binary target was
+``Cover\_Type = 1''. A fixed permutation (seed $20261121$) assigned the first
+half of rows to model fitting and the remaining half to a frozen empirical
+evaluation pool of $290{,}506$ rows. Calibration and confirmation draws were
+made independently with replacement from that pool, so all inferential
+statements are conditional on this empirical distribution. The random row split
+does not establish geographic independence.
+
+We fitted two frozen classifiers on the training half: standardized logistic
+regression and a HistGradientBoostingClassifier with fixed regularization and no
+early stopping. Scores were logits of the class-one probabilities. The
+nine-point threshold grid, $\alpha=0.05$, family-wise $\delta=0.05$, and
+$100{,}000$ calibration and confirmation draws were fixed before inspecting
+outcomes. In addition to the nominal pool, we defined two declared stress laws:
+the empirical $\texttt{Wilderness\_Area\_1}$ subgroup and a class-conditional
+empirical label-prior shift to 70\% positives. Each was mixed with the nominal
+pool at $\rho\in\{0.01,0.05,0.10\}$; full stress laws were reported only as
+out-of-envelope diagnostics.
+
+Table~\ref{tab:covertype} gives the selected-threshold outcome. Logistic
+regression selected no threshold even in the nominal condition. Gradient
+boosting selected $\theta=1.5$ nominally (coverage $0.538$, observed selective
+risk $0.0288$, simultaneous upper bound $0.0416$), but no threshold passed the
+$\rho=0.01$ certificate under either shifted law. Thus this public benchmark
+does not demonstrate positive shifted certification; it demonstrates that a
+certificate can be available on a finite reference pool and be withheld once the
+declared transport allowance is applied. The complete risk--coverage curves,
+source-row draws, split indices, model source, and independent refitting audit
+are included in the anonymous supplement.
+
+\begin{table}[t]
+\centering
+\caption{Exploratory UCI Covertype extension. ``None'' means that no threshold passed the frozen finite-grid certificate. The only reported risk and coverage are for the selected nominal gradient-boosting threshold; shifted conditions have no selected threshold and therefore no certified conditional risk.}
+\label{tab:covertype}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Model & Condition & Selected $\theta$ & Coverage & Risk (upper bound) \\
+\midrule
+Logistic & Nominal & None & -- & -- \\
+Logistic & $\rho=0.01$ (both laws) & None & -- & -- \\
+Gradient boosting & Nominal & 1.5 & 0.538 & 0.0288 (0.0416) \\
+Gradient boosting & $\rho=0.01$ (both laws) & None & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility and Boundaries}
+
+The runners separate training, calibration, and confirmation through namespaced
+random streams. The fixed-score auditor checks root completeness, arithmetic,
+threshold freezing, source hashes, and all confirmation cells. The fitted-score
+auditor independently regenerates all scores, refits the declared model, and
+recomputes results. A separate scope audit checks the scientific boundary and
+disclosure.
+
+The claim-bearing run uses master seed 20261119, 512 calibration roots per
+population, and 512 confirmation roots per population--condition cell, with 256
+iid points per root. The anonymous reproducibility package contains commands,
+software versions, protocols, runners, auditors, and score-level records.
+Regeneration uses a new output identifier and preserves the frozen cohort. The
+fitted-score audit regenerates the extension from its recorded seeds and source
+snapshot.
+
+The primary certification study is conditional on the declared synthetic
+score--label distributions. The fitted-score extension uses these same synthetic
+populations and one-dimensional logistic regression; it does not establish
+generalization across model classes or environments. The Adult extension is an
+exploratory public-data workflow check under its stated benchmark sampling
+model; it does not establish arbitrary learned-classifier or distribution-shift
+validity. The Covertype extension is likewise conditional on a finite empirical
+pool and does not establish geographic, population-level, or arbitrary
+learned-model validity; its shifted conditions produced no positive certificate.
+Coverage and selective risk must be interpreted jointly; a rule that abstains
+almost everywhere can have small conditional risk while providing little usable
+coverage.
+
+\section{Conclusion}
+
+A robust risk guarantee becomes operationally useful when it also identifies
+how much coverage can be retained. For a fixed score, we connect exact
+deterministic-event TV risk, a maximum-coverage certificate frontier, and
+finite-class data-dependent calibration. The frontier identifies when a
+confidence threshold is optimal and why nonmonotone conditional error can
+make it strictly suboptimal. Exactness depends on whether acceptance is
+deterministic, uses a fixed randomized kernel, or allows the randomizer itself
+to be perturbed.
+
+Finite-support checks support the optimization identities, and independent
+synthetic confirmation supports the declared bounded-shift certificates.
+Nominal and robust rules coincide in the main cohort; Adult and Covertype
+provide no positive shifted certificate. The evidence supports a conservative
+certification procedure with explicit feasibility limits, without establishing
+a general empirical coverage advantage. The practical implication is a way to
+make the coverage cost of a stated robustness requirement explicit.
+
+\paragraph{Limitations.}
+The theory is conditional on an event-level total-variation ball, a fixed score
+and rule class, iid calibration, and positive accepted mass. The empirical
+study contains two synthetic populations, one fitted one-dimensional score,
+and two public tabular extensions. Adult and Covertype do not yield a positive
+shifted certificate, so the study does not establish broad distributional
+generalization, invariance across model classes, or deployment utility. It
+also does not claim a positive public-data improvement or external production
+validation.
+
+\paragraph{Future research.}
+Future work should extend the certificate to richer ambiguity sets and learned
+score--rule classes while retaining pre-registered finite-sample guarantees.
+Useful directions include tighter data-efficient bounds, power analyses for
+detecting feasible coverage, larger independently curated datasets with
+positive shifted certificates, and cost-sensitive multi-stage deployment
+studies. Each direction requires a new registered experiment; it cannot be
+inferred by reinterpreting the negative shifted results reported here.
+
+\section*{Code availability}
+The reproducibility repository, including the source code, tests, and
+manuscript source, is available at
+\url{https://github.com/computational-decision-lab/robust-risk-coverage}.
+
+\bibliographystyle{style/tmlr}
+\bibliography{references}
+
+\appendix
+\section{Calibration-Grid Diagnostics}
+
+Table~\ref{tab:grid-diagnostics} reports the calibration-side quantities for
+every threshold in the frozen grid. The sharp TV slack is the preregistered
+selection criterion. The ratio bound is a valid but more conservative screen
+when $c_L>\rho$. These are simultaneous calibration bounds over the finite grid,
+not independent confirmation results for thresholds other than the selected
+$0.5$.
+
+\begin{table*}[t]
+\centering
+\caption{All-threshold calibration diagnostics. The TV certificate passes when slack is nonnegative. The ratio bound is $(q_U+\rho)/(c_L-\rho)$ and passes at $\alpha=0.05$ when it is at most $0.05$.}
+\label{tab:grid-diagnostics}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Population & $\theta$ & $c_L$ & $q_U$ & TV slack & Ratio bound & Ratio pass \\
+\midrule
+GaussianMargin & 0.00 & 0.99509 & 0.11730 & -0.07755 & 0.12923 & no \\
+GaussianMargin & 0.25 & 0.80804 & 0.04704 & -0.01663 & 0.07147 & no \\
+GaussianMargin & 0.50 & 0.63038 & 0.01588 & 0.00564 & 0.04171 & yes \\
+GaussianMargin & 0.75 & 0.47350 & 0.00684 & 0.00683 & 0.03634 & yes \\
+GaussianMargin & 1.00 & 0.34020 & 0.00517 & 0.00184 & 0.04595 & yes \\
+GaussianMargin & 1.50 & 0.15265 & 0.00492 & -0.00729 & 0.10460 & no \\
+GaussianMargin & 2.00 & 0.05545 & 0.00491 & -0.01214 & 0.32812 & no \\
+ImbalancedMargin & 0.00 & 0.99509 & 0.09576 & -0.05601 & 0.10737 & no \\
+ImbalancedMargin & 0.25 & 0.88453 & 0.05313 & -0.01890 & 0.07219 & no \\
+ImbalancedMargin & 0.50 & 0.76536 & 0.02784 & 0.00043 & 0.05009 & no \\
+ImbalancedMargin & 0.75 & 0.63489 & 0.01478 & 0.00697 & 0.03965 & yes \\
+ImbalancedMargin & 1.00 & 0.49776 & 0.00874 & 0.00614 & 0.03843 & yes \\
+ImbalancedMargin & 1.50 & 0.24749 & 0.00531 & -0.00294 & 0.06447 & no \\
+ImbalancedMargin & 2.00 & 0.08559 & 0.00494 & -0.01066 & 0.19768 & no \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\end{document}
