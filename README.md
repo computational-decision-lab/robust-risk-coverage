@@ -188,7 +188,7 @@ The generated PDF is written to `paper/build/main.pdf`. The source repository co
 
 The source code is licensed under [MIT](LICENSE). Dataset files have their own provider terms; consult [DATA_LICENSES.md](DATA_LICENSES.md) before downloading, using, or redistributing the [UCI Adult](https://archive.ics.uci.edu/dataset/2/adult) and [UCI Covertype](https://archive.ics.uci.edu/dataset/31/covertype) data. The public source repository does not bundle the frozen evidence or raw public datasets.
 
-Citation metadata is available in [CITATION.cff](CITATION.cff). The manuscript is under review as a research candidate; this repository does not claim TMLR acceptance.
+Citation metadata is available in [CITATION.cff](CITATION.cff). The manuscript is a TMLR submission candidate. The repository checklist leaves upload pending, so this repository does not establish that a submission is under review or accepted.
 
 ## Limitations and Further Work
 
