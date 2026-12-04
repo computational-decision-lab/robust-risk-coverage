@@ -1,209 +1,145 @@
 # Robust Risk-Coverage Frontiers
 
-Reproducible research code and an anonymous manuscript on selective prediction under a declared total-variation (TV) distribution shift.
+Robust Risk-Coverage Frontiers is a Python research repository for studying how often a fixed classifier can answer while bounding its error among accepted predictions. The bound applies to deployment distributions within a declared total-variation (TV) radius. The source release lets researchers and reviewers rerun the synthetic study, check the numerical theory examples, and build the anonymous manuscript.
 
-![Overview of the risk-coverage certification method](paper/figures/Robust_Risk_Coverage_Figure1_4K.png)
+## Quick Start
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
-
-## Overview
-
-Selective prediction lets a classifier abstain on uncertain examples. Under distribution shift, a low error rate among accepted predictions may no longer hold. This project studies how much nominal coverage can be certified when deployment distributions lie within a **declared** event-level TV radius of a nominal distribution.
-
-The research connects three results: an exact worst-case risk calculation for deterministic acceptance events, an optimization problem for maximum nominal coverage under its certificate, and a finite-class calibration guarantee for data-dependent rule selection. The repository includes the paper source, synthetic experiments, public-dataset extensions, numerical theory checks, and tests.
-
-**This is research software, not a prediction service.** It does not expose an HTTP API, ship a trained deployment model, or infer a valid shift radius from deployment data.
-
-## Method
-
-Let `A` be the acceptance event, `E` the error event, `c = P(A)` the nominal coverage, and `b = P(A ∩ E)` the nominal accepted-error mass. For a deterministic rule and an unrestricted TV ball of radius `ρ`, the worst-case conditional error is
-
-```text
-sup_{Q : TV(Q,P) ≤ ρ} Q(E ∩ A) / Q(A) = min(1, (b + ρ) / c)
-```
-
-This expression requires `c > 0` and that the ambiguity set can transfer the required mass into the accepted-error event. The corresponding certificate at target risk `α < 1` is `αc − b ≥ ρ`. The paper then maximizes nominal coverage subject to this certificate. A highest-score threshold is optimal only under the stated monotonicity condition on conditional error; otherwise, threshold rules can be suboptimal.
-
-The theorem's assumptions matter. The radius is declared or justified externally, accepted events need positive probability under certified distributions, and finite-sample guarantees require the stated sampling and independently fixed score/class conditions. Fractional-rule certificates and deterministic-event exact risk are distinguished in the manuscript.
-
-## Results and Scope
-
-- The main confirmatory experiment uses two synthetic populations. With the declared `ρ = 0.01` and risk target `α = 0.05`, both yield positive certificates. Nominal and robust calibration select the same threshold, so this cohort does not demonstrate a coverage improvement from robust calibration.
-- The fitted-score synthetic extension is exploratory.
-- The UCI Adult extension yields no certified rule. The UCI Covertype extension has a nominal result but no positive shifted certificate. The Covertype target is a fixed empirical evaluation pool, not geographic generalization.
-- Constructed finite-support examples and linear programs check selected theoretical identities. Simulations and numerical checks do not replace the stated proofs or establish guarantees beyond their assumptions.
-
-See the [manuscript](paper/main.tex), [claim-evidence matrix](paper/CLAIM_EVIDENCE_MATRIX.md), [theory and literature audit](paper/THEORY_AND_LITERATURE_AUDIT.md), and [submission checklist](SUBMISSION_CHECKLIST.md) for assumptions and evidence boundaries.
-
-### Capability Status
-
-| Capability | Status | Implemented evidence and boundary |
-|---|---|---|
-| Fixed-score synthetic calibration and confirmation | Implemented | [`run_study.py`](experiments/shift_robust_selective_risk/run_study.py) generates seeded samples, applies nominal and TV certificates, and writes CSV and JSON results. |
-| Event-level TV and finite-support frontier checks | Implemented | [`run_tv_frontier_validation.py`](experiments/shift_robust_selective_risk/run_tv_frontier_validation.py) compares the closed form with 24 SciPy linear programs and exercises constructed score profiles. |
-| Finite-sample and generalized-support validators | Implemented | The versioned theory modules provide analytic/numerical checks. Simulation output is diagnostic and does not prove a probability guarantee. |
-| Fitted-score, Adult, and Covertype studies | Experimental | Separate preregistered runners and auditors exist. The fitted-score result is exploratory, Adult yields no certificate, and Covertype's target is a fixed evaluation pool. |
-| Full frozen-evidence audit and end-to-end reproduction | External dependency | [`reproduce.py`](reproduce.py) implements `audit`, `core`, and `all` modes, but its required `MANIFEST.json`, `evidence/`, and `datasets/` inputs are distributed in a separate supplement, not this public source tree. |
-
-There is no implemented hosted prediction, trading, or batch-inference service.
-
-## Architecture
-
-```mermaid
-flowchart TD
-    R["Synthetic study runner<br/>run_study.py"] --> C["Nominal calibration<br/>fixed score grid and TV certificate"]
-    C --> S["Select highest-coverage<br/>passing threshold"]
-    S --> H["Independent confirmation<br/>nominal, bounded-shift, stress"]
-    R --> E["Summary and CSV outcomes"]
-    H --> E
-
-    V["Frontier validation<br/>event-level and finite-support examples"] --> LP["Independent SciPy linear programs"]
-    T["Theory validators<br/>support identity and finite-class selection"] --> V
-
-    X["Exploratory runners<br/>fitted score, Adult, Covertype"] --> XA["Separate audits<br/>arithmetic, source and score checks"]
-
-    E --> P["Manuscript claims and figures"]
-    XA --> P
-    LP --> P
-```
-
-The figure shows the research and validation flow. The public Git repository contains source and tests, but not all frozen experimental records. The separate TMLR supplement contains the evidence and dataset caches consumed by the full audit workflow.
-
-## Project Layout
-
-| Path | Purpose |
-|---|---|
-| `experiments/shift_robust_selective_risk/run_study.py` | Generates the two-population synthetic calibration and confirmation study. |
-| `experiments/shift_robust_selective_risk/run_tv_frontier_validation.py` | Compares the event-level TV formula and finite-support coverage examples with linear programs. |
-| `experiments/shift_robust_selective_risk/run_frontier_rho_curve.py` | Produces the exploratory certificate-frontier curve. |
-| `experiments/shift_robust_selective_risk/run_learned_score_extension.py` | Fits and evaluates an exploratory one-dimensional logistic score. |
-| `experiments/shift_robust_selective_risk/run_adult_extension.py` | Runs the exploratory UCI Adult extension. |
-| `experiments/shift_robust_selective_risk/run_public_benchmark_extension.py` | Runs the exploratory UCI Covertype extension. |
-| `theory/shift_robust_selective_risk_v2/` | Validates a generalized finite-support TV calculation. |
-| `theory/shift_robust_selective_risk_v3/` | Audits finite-sample learned-frontier selection. |
-| `scripts/audit_shift_robust_selective_risk_results.py` | Independently checks primary-study records and derived summaries. |
-| `tests/` | Unit and numerical regression tests for the released source. |
-| `paper/` | Anonymous LaTeX manuscript, references, TMLR style files, and overview figure. |
-| `reproduce.py` | Entry point for environment checks and the full evidence-package audit/reproduction workflow. |
-
-### Data Flow and Integrity
-
-The primary synthetic study generates its inputs from the fixed distributions in its runner and records the master seed, sampling counts, and runner hash in `study_summary.json`. Calibration selects a threshold from a prespecified grid. Confirmation uses separately derived random streams for nominal, bounded-shift, and stress conditions. CSV rows preserve counts and per-root results for independent recomputation.
-
-The Adult runner verifies SHA-256 digests of the two raw UCI files before fitting. The Covertype runner disables implicit downloads, splits the source dataset into training and finite evaluation pools, and records sampled source-row indices. Both extensions keep input data and generated outputs beneath a caller-selected storage root. Dataset files and frozen result records are not included in the public source checkout. See [DATA_LICENSES.md](DATA_LICENSES.md) and the paper for source and inferential boundaries.
-
-The runners refuse to overwrite non-empty output directories. `reproduce.py` checks the frozen package manifest before auditing or reproducing results. These checks support traceability within the declared files and protocol; they do not guarantee availability, backup, or long-term archival of an external dataset or supplement.
-
-## Requirements
-
-- Python 3.10 or later to install the project, as declared in `pyproject.toml`.
-- The exact frozen-result audit requires Python **3.10.12** and the versions in `requirements.txt`. `reproduce.py --check-environment` enforces these exact versions.
-- A LaTeX installation with `latexmk` and pdfLaTeX to compile the manuscript.
-- Public-data extensions need the dataset files and verified checksums described in [DATA_LICENSES.md](DATA_LICENSES.md).
-
-There is no database, server process, environment-file template, Docker image, or CI workflow in this repository.
-`reproduce.py` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, and `MKL_NUM_THREADS` to `1` only when each variable is unset. No credentials or external service accounts are used by the research runners.
-
-## Install and Test
-
-From the repository root, create an isolated Python environment and install the pinned dependencies:
+Run these commands from a checkout on a system with Python 3.10, `venv`, and a Bash-compatible shell. NumPy handles sampling and array calculations, SciPy solves the finite-support linear programs, and scikit-learn and pandas support the fitted-score and tabular studies. [Pinned dependencies](requirements.txt) · [Package metadata](pyproject.toml)
 
 ```bash
 python3.10 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[test]"
+python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-Alternatively, install the pinned requirements with `python -m pip install -r requirements.txt`. The released test suite covers the synthetic runner, theoretical validators, and extension code. Passing these tests checks the code paths exercised by the tests; it does not audit the absent frozen evidence package.
+The test suite covers threshold selection, frontier calculations and numerical tolerances, synthetic outputs, and selected public-data checks with local fixtures. It runs without the frozen supplement or dataset downloads. [Tests](tests/)
 
-Check whether the active interpreter matches the exact frozen-audit environment with:
+## Method and Evidence
 
-```bash
-python reproduce.py --check-environment
+A selective classifier can abstain on uncertain predictions. Its relevant error rate is conditional on answering, so accepted errors and coverage must be considered together. For a deterministic acceptance event `A`, an error event `E`, nominal coverage `c = P(A) > 0` and accepted-error mass `b = P(A ∩ E)`, the paper derives
+
+$$
+\sup_{\substack{\operatorname{TV}(Q,P) \le \rho \\ Q(A)>0}}
+\frac{Q(A\cap E)}{Q(A)}=\min\!\left(1,\frac{b+\rho}{c}\right).
+$$
+
+Exactness requires an unrestricted TV ball on the declared outcome space that can place mass in the accepted-error cell. At a risk target `α < 1`, the gate `b + ρ ≤ αc` also ensures positive coverage throughout the ball. The population certificate frontier admits score strata in order of increasing conditional error, with possible boundary randomization. Nonincreasing error as confidence rises is sufficient for a confidence threshold to attain the frontier. For a fixed randomized acceptance kernel, the frontier optimizes a sufficient certificate under TV shifts to the scored outcomes. [Manuscript, Theorems 1 and 2](paper/main.tex)
+
+For finite-class calibration, simultaneous Hoeffding bounds give a lower coverage bound `c_lower` and upper accepted-error bound `b_upper`. The runners accept a threshold when `c_lower > ρ` and `b_upper + ρ ≤ α * c_lower`. The guarantee requires i.i.d. nominal calibration, a score and rule class fixed independently of calibration, and a valid declared radius. The coverage comparator must have sufficient certificate margin. [Manuscript, Theorem 3](paper/main.tex) · [Theory and literature audit](paper/THEORY_AND_LITERATURE_AUDIT.md)
+
+| Study | Design and result |
+| --- | --- |
+| Fixed-score synthetic study | Two populations, a seven-threshold grid, and separate calibration and confirmation streams. Both populations yield positive certificates at `ρ = 0.01` and `α = 0.05`. Nominal and robust calibration both select threshold `0.5`. The nominal and 1% contamination confirmation bounds are below `0.038`. |
+| Fitted synthetic score | Exploratory logistic regression with separate training, calibration, and confirmation samples. |
+| UCI Adult | The exploratory income-classification pipeline uses the official train and test files and a separate calibration split. Neither nominal nor shifted calibration yields a certificate. |
+| UCI Covertype | Logistic regression and histogram gradient boosting are fitted on a training partition. Calibration and confirmation draw independently with replacement from a separate fixed evaluation pool and may revisit source rows. There is one nominal certificate and no positive shifted certificate. |
+
+The stress distributions probe behavior outside the declared envelope. The public-data results apply to the stated protocols, including the finite evaluation pool in Covertype. [Preregistered synthetic design](experiments/shift_robust_selective_risk/preregistration_v4.md) · [Claim-evidence matrix](paper/CLAIM_EVIDENCE_MATRIX.md)
+
+## Architecture
+
+Each study runs as a local command. Study runners produce records on disk. Auditors read those records and recompute statistics, verify source or dataset digests, or refit models according to the study. Theory validators exercise constructed finite-support cases separately. The supplement's `reproduce.py` dispatches these entry points for the selected mode.
+
+```mermaid
+flowchart TD
+    Synthetic["Seeded synthetic inputs"] --> Study["Study runners"]
+    Tabular["Adult files and Covertype cache"] --> Study
+    Study --> Records["CSV records and JSON summaries"]
+    Records --> Auditors["Independent result auditors"]
+    Auditors --> Reports["Audit reports"]
+
+    Profiles["Constructed finite-support cases"] --> Theory["Theory validators"]
+    Theory --> Diagnostics["LP and simulation diagnostics"]
+
+    Bundle["Frozen supplement"] --> Driver["reproduce.py"]
+    Driver -. core or all .-> Study
+    Driver -. core or all .-> Theory
+    Driver -. all modes .-> Auditors
 ```
 
-This command reports `FAIL` when any required package version differs from the pinned version or Python is not 3.10.12. It reports the mismatch; it does not install or repair the environment.
+| Component | Status | Responsibility |
+| --- | --- | --- |
+| [Primary runner](experiments/shift_robust_selective_risk/run_study.py) and [confirmatory auditor](scripts/audit_shift_robust_selective_risk_results.py) | Implemented | Generate independent samples, select nested acceptance thresholds, and check counts and reported risk from the stored tables. |
+| [Event and coverage checks](experiments/shift_robust_selective_risk/run_tv_frontier_validation.py) and [radius sweep](experiments/shift_robust_selective_risk/run_frontier_rho_curve.py) | Implemented | Compare the deterministic event formula with SciPy linear programs, and compare the sorted-stratum frontier with score thresholds on constructed profiles. |
+| [Generalized TV support](theory/shift_robust_selective_risk_v2/) and [finite-class simulation](theory/shift_robust_selective_risk_v3/) | Implemented | Check the finite-support calculation and exercise the calibration guarantee numerically. The manuscript contains the proofs. |
+| [Fitted-score](experiments/shift_robust_selective_risk/run_learned_score_extension.py), [Adult](experiments/shift_robust_selective_risk/run_adult_extension.py), and [Covertype](experiments/shift_robust_selective_risk/run_public_benchmark_extension.py) studies | Experimental | Fit and evaluate scores under their own protocols. Adult and Covertype require local dataset inputs. |
+| [Frozen evidence workflow](reproduce.py) | External dependency | Verify pinned versions and dispatch audit or rerun modes using a separate manifest, evidence archive, and dataset caches. |
 
-## Run an Experiment
+### Repository Layout
 
-The main synthetic runner writes results to a new output directory. This smaller run is a smoke test, not the confirmatory cohort reported in the paper:
+```text
+.
+|-- experiments/shift_robust_selective_risk/  # Protocols, runners, and extension auditors
+|-- theory/                                  # Finite-support and finite-class validators
+|-- scripts/                                 # Confirmatory result auditor
+|-- tests/                                   # Unit and numerical regression tests
+|-- paper/                                   # LaTeX source, figure, bibliography, and style
+|-- reproduce.py                             # Environment check and supplement driver
+|-- pyproject.toml                           # Package metadata and pytest configuration
+`-- requirements.txt                         # Pinned runtime and test dependencies
+```
+
+## Run and Verify
+
+### Synthetic Study
+
+The default run uses 512 calibration roots per population and 512 confirmation roots per evaluation cell, with 256 i.i.d. observations per root. Each output directory contains calibration and confirmation CSVs plus `study_summary.json`, which records the seed, thresholds, sample counts, and runner SHA-256. The auditor expects the default counts and seed. [Runner](experiments/shift_robust_selective_risk/run_study.py) · [Auditor](scripts/audit_shift_robust_selective_risk_results.py)
 
 ```bash
-RRC_OUTPUT="$(mktemp -d)/synthetic-smoke"
+run_root="$(mktemp -d)"
 python experiments/shift_robust_selective_risk/run_study.py \
-  --output "$RRC_OUTPUT" \
-  --calibration-roots 4 \
-  --confirmation-roots 4 \
-  --seed 20261119
+  --output "$run_root/confirmatory"
+python scripts/audit_shift_robust_selective_risk_results.py \
+  --run-dir "$run_root/confirmatory" \
+  --output "$run_root/confirmatory-audit.json"
 ```
 
-The runner writes calibration and confirmation CSV files plus `study_summary.json`. It refuses to overwrite a non-empty output directory. The default experiment uses 512 calibration roots and 512 confirmation roots per cell, with 256 observations per root.
-
-Run the focused TV-frontier numerical check with:
+A separate numerical check solves 24 event-level linear programs and compares deterministic and randomized thresholds with the frontier on constructed monotone and nonmonotone profiles. Read `theory_validation` in the printed summary or `summary.json` for the outcome. [Frontier validator](experiments/shift_robust_selective_risk/run_tv_frontier_validation.py)
 
 ```bash
-RRC_OUTPUT="$(mktemp -d)/frontier-check"
 python experiments/shift_robust_selective_risk/run_tv_frontier_validation.py \
-  --output "$RRC_OUTPUT"
+  --output "$(mktemp -d)/frontier"
 ```
 
-Use a fresh output path for each run. Experiment settings and seeds are defined in the runner and its corresponding preregistration files under `experiments/shift_robust_selective_risk/`.
+### Data and Frozen Evidence
 
-## Full Evidence Audit and Reproduction
+Adult requires the official `adult.data` and `adult.test` files. Its runner verifies both SHA-256 digests before fitting. Covertype requires a scikit-learn cache, disables implicit downloads, and records the split indices and sampled source rows. Both accept a writable `--storage-root` that contains their dataset input and output paths. Their `--help` shows the supported arguments. Use Covertype caches from a trusted source, since scikit-learn deserializes them locally. [Adult runner](experiments/shift_robust_selective_risk/run_adult_extension.py) · [Covertype runner](experiments/shift_robust_selective_risk/run_public_benchmark_extension.py) · [Data terms](DATA_LICENSES.md)
 
-**The public source checkout is not the complete reproduction bundle.** It does not contain `MANIFEST.json`, the `evidence/` records, or the `datasets/` caches that `reproduce.py` reads in `audit`, `core`, and `all` modes. Consequently, those full modes cannot be completed from this Git repository alone.
-
-The separate anonymous TMLR supplement is self-contained and includes these frozen records and caches. **This repository does not provide a public download URL for that archive**, so a fresh checkout must obtain it from the project authors before running the full workflow. After obtaining it, extract the archive and run the following commands from the extracted `robust-risk-coverage-v9/` root using the pinned environment:
+The public Git tree provides source and tests. The separate TMLR supplement supplies `MANIFEST.json`, `evidence/`, and `datasets/`, including the evidence paths referenced by the claim-evidence matrix. All three frozen modes require that bundle, and this repository currently provides no bundle download URL. Run from the extracted supplement root with Python **3.10.12** and its pinned requirements. [Supplement driver](reproduce.py)
 
 ```bash
 python -m pip install -r requirements.txt
 python reproduce.py --check-environment
-
-RRC_OUTPUT="$(mktemp -d)/frozen-audit"
-python reproduce.py --mode audit --output "$RRC_OUTPUT"
+python reproduce.py --mode audit --output "$(mktemp -d)/frozen-audit"
 ```
 
-The modes are:
+| Mode | Work performed |
+| --- | --- |
+| `audit` | Check the manifest and independently audit frozen confirmatory, fitted-score, Adult, and Covertype records. |
+| `core` | Regenerate the default synthetic cohort, compare it with the frozen records, and rerun the theory diagnostics. |
+| `all` | Run the core checks, refit the exploratory scores using the bundled caches where needed, and compare the regenerated scientific results with the frozen summaries. |
 
-- `audit` checks the frozen manifest and independently audits the confirmatory, fitted-score, Adult, and Covertype records.
-- `core` reruns and checks the primary synthetic cohort and theory validations.
-- `all` also reruns the fitted-score and public-data extensions. It uses the dataset caches in the complete supplement.
+### Run Outputs and Diagnostics
 
-Run `python reproduce.py --help` for the command-line interface. Full reproduction is compute-intensive and writes a new audit/output directory; it does not overwrite an existing non-empty run. A numerical rerun checks consistency with the frozen protocol and records, not external empirical validity.
+Use a fresh output directory for each attempt. Study runners check for nonempty output directories before generating results. The Adult CLI can still write `failure_receipt.json` on an output collision, and the supplement driver requires a nonexistent output path. The driver writes `ENVIRONMENT.json` and records success in `RUN_AUDIT.json` or a caught failure in `FAILURE.json` when the output is writable. Preserve the output with its source revision and inputs for comparison. Review generated receipts before sharing, since some record absolute paths. [Adult runner](experiments/shift_robust_selective_risk/run_adult_extension.py) · [Supplement driver](reproduce.py)
 
-## Build the Manuscript
+Commands use local CPU and filesystem resources without service credentials. The supplement driver defaults `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, and `MKL_NUM_THREADS` to `1` when unset. These settings control numerical library threads. [Supplement driver](reproduce.py)
 
-With `latexmk` and pdfLaTeX installed:
+### Manuscript
+
+Install Make and a LaTeX distribution with `latexmk`, pdfLaTeX, BibTeX, and the dependencies of the TMLR style. The build writes `paper/build/main.pdf`. [Build instructions](paper/README.md) · [Submission checklist](SUBMISSION_CHECKLIST.md)
 
 ```bash
 make -C paper
 ```
 
-The generated PDF is written to `paper/build/main.pdf`. The source repository contains the anonymous manuscript source, figure, bibliography, and TMLR style files. The submission PDF and complete supplement are distributed separately.
+## Engineering Boundaries
 
-## Data, License, and Citation
+- The TV radius is supplied by the experiment design or justified externally. The synthetic and finite-pool results support the stated populations and shift assumptions.
+- Verification runs through local batch commands. The repository has no CI workflow or committed runtime and memory benchmarks. The frontier validator reports its status in JSON, including cases where a reported failure would leave the process exit code at zero. [Frontier validator](experiments/shift_robust_selective_risk/run_tv_frontier_validation.py)
+- Suggested near-term work is to publish the complete supplement at a stable, license-reviewed location and automate source, test, and documentation checks. Standardizing failure exit codes and measuring runtime and memory for dataset refits would support later automation.
 
-The source code is licensed under [MIT](LICENSE). Dataset files have their own provider terms; consult [DATA_LICENSES.md](DATA_LICENSES.md) before downloading, using, or redistributing the [UCI Adult](https://archive.ics.uci.edu/dataset/2/adult) and [UCI Covertype](https://archive.ics.uci.edu/dataset/31/covertype) data. The public source repository does not bundle the frozen evidence or raw public datasets.
+## License and Citation
 
-Citation metadata is available in [CITATION.cff](CITATION.cff). The manuscript is a TMLR submission candidate. The repository checklist leaves upload pending, so this repository does not establish that a submission is under review or accepted.
-
-## Limitations and Further Work
-
-The results depend on a declared TV uncertainty set, fixed score/rule assumptions, sampling conditions, and finite datasets described in the paper. The public-data extensions do not establish a positive shifted certificate. The source release does not contain everything needed to independently rerun the paper's frozen evidence audits.
-
-This repository reports no service-level latency, throughput, availability, or resource benchmark. Its runners write summaries and checksums, but do not implement centralized structured logs, metrics, alerts, health endpoints, retries for remote services, or operational recovery. There is no authentication or authorization layer because the checked-in code is a local research package, not a multi-user service. Do not infer production reliability, scale, or operational support from the research audit scripts.
-
-There is no committed roadmap. The following are suggested engineering follow-ups, not scheduled or delivered work:
-
-| Horizon | Suggested work | Status |
-|---|---|---|
-| Near term | Publish a stable, license-reviewed location for the complete frozen evidence bundle and document its retention and checksums. | Planned suggestion; no public bundle URL is currently recorded. |
-| Medium term | Add automated CI for unit tests, package integrity, documentation links, and supported Python versions. | Planned suggestion; no CI workflow is present. |
-| Longer term | If a hosted service becomes a requirement, define its API, threat model, resource budget, monitoring, and recovery objectives before selecting infrastructure. | Conditional proposal; no service architecture is planned or implemented. |
-
-## Contributing
-
-Changes to scientific methods or claims should update the relevant preregistration, tests, manuscript evidence mapping, and reproduction records together. Do not overwrite prior experiment outputs; the runners require a new output identity for each attempt. Follow the existing MIT and dataset-license terms when distributing code or data.
+The original source code is released under the MIT License, copyright 2026 Computational Decision Lab. Bundled TMLR style files retain their own license. Obtain the public datasets under their provider terms. [MIT License](LICENSE) · [TMLR style license](paper/style/LICENSE) · [UCI Adult](https://archive.ics.uci.edu/dataset/2/adult) · [UCI Covertype](https://archive.ics.uci.edu/dataset/31/covertype) · [Citation metadata](CITATION.cff)
